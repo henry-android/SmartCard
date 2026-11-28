@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { deckService } from '../../common/api/services/deckService'
 import { examService } from '../../common/api/services/examService'
@@ -51,6 +51,8 @@ export default function Exams() {
   const [targetDeckId, setTargetDeckId] = useState('')
   const [savedFlashcardIds, setSavedFlashcardIds] = useState({})
   const [savingFlashcardId, setSavingFlashcardId] = useState(null)
+  const [saveCardError, setSaveCardError] = useState({})
+  const [saveCardNotice, setSaveCardNotice] = useState('')
   const [examForm, setExamForm] = useState({
     title: '',
     description: '',
@@ -92,20 +94,66 @@ export default function Exams() {
       .catch(() => setDecks([]))
   }, [submissionResult, user])
 
+  const detectExamSubject = useCallback((exam) => {
+    if (!exam) return 'Khác'
+    const text = `${exam.title || ''} ${exam.description || ''}`.toLowerCase()
+    const subjectKeywords = [
+      { name: 'Sinh học', keywords: ['sinh học', 'sinh hoc', 'biology', 'di truyền', 'tế bào', 'adn', 'gen', 'quang hợp', 'sinh'] },
+      { name: 'Toán học', keywords: ['toán học', 'toán', 'toan hoc', 'toan', 'math', 'đại số', 'hình học', 'giải tích'] },
+      { name: 'Vật lý', keywords: ['vật lý', 'vat ly', 'vật lí', 'physics', 'cơ học', 'nhiệt học', 'điện học', 'quang học'] },
+      { name: 'Hóa học', keywords: ['hóa học', 'hoa hoc', 'hóa', 'chemistry', 'phản ứng', 'axit', 'bazơ', 'nguyên tử'] },
+      { name: 'Lịch sử', keywords: ['lịch sử', 'lich su', 'history', 'chiến tranh', 'cách mạng', 'thế kỷ', 'triều đại'] },
+      { name: 'Địa lý', keywords: ['địa lý', 'dia ly', 'geography', 'khí hậu', 'địa hình', 'dân số', 'bản đồ'] },
+      { name: 'Văn học', keywords: ['văn học', 'van hoc', 'ngữ văn', 'ngu van', 'literature', 'thơ', 'truyện', 'tác phẩm'] },
+      { name: 'Tiếng Anh', keywords: ['tiếng anh', 'tieng anh', 'english', 'grammar', 'vocabulary', 'ielts', 'toeic'] },
+      { name: 'Tiếng Việt', keywords: ['tiếng việt', 'tieng viet', 'tiếng mẹ đẻ', 'ngữ pháp tiếng việt'] },
+      { name: 'Công nghệ', keywords: ['công nghệ', 'cong nghe', 'technology', 'lập trình', 'tin học', 'computer', 'software'] },
+    ]
+    for (const item of subjectKeywords) {
+      if (item.keywords.some((kw) => text.includes(kw))) {
+        return item.name
+      }
+    }
+    return 'Khác'
+  }, [])
+
   const saveWrongQuestionAsFlashcard = async (question) => {
-    if (!targetDeckId || savingFlashcardId) return
+    if (savingFlashcardId) return
     setSavingFlashcardId(question.questionId)
+    setSaveCardNotice('')
     try {
       const answerText = question.correctOptionContent || 'Chưa có đáp án'
       const definition = question.explanation
         ? `${answerText}\n\nGiải thích: ${question.explanation}`
         : answerText
-      await flashcardService.create({
+      
+      const examSubject = detectExamSubject(takingExam)
+
+      const { data } = await flashcardService.saveWrongQuestion({
         term: question.content,
         definition,
-        createdAt: new Date().toISOString(),
-      }, targetDeckId)
-      setSavedFlashcardIds((prev) => ({ ...prev, [question.questionId]: true }))
+        subject: examSubject,
+        examTitle: takingExam?.title || '',
+      })
+
+      setSavedFlashcardIds((prev) => ({
+        ...prev,
+        [question.questionId]: {
+          saved: true,
+          deckTitle: data.deckTitle,
+          cardCount: data.cardCount,
+          maxCapacity: data.maxCapacity,
+        },
+      }))
+      setSaveCardError((prev) => ({ ...prev, [question.questionId]: null }))
+      setSaveCardNotice(`Đã lưu vào bộ thẻ: "${data.deckTitle}" (${data.cardCount}/${data.maxCapacity} thẻ)`)
+    } catch (err) {
+      const errorData = err.response?.data
+      const errorMsg = errorData?.message || 'Không thể lưu câu hỏi vào bộ thẻ.'
+      setSaveCardError((prev) => ({ ...prev, [question.questionId]: errorMsg }))
+      if (errorData?.isFull) {
+        alert(errorMsg)
+      }
     } finally {
       setSavingFlashcardId(null)
     }
@@ -886,14 +934,13 @@ export default function Exams() {
                     <p>Bạn trả lời đúng {submissionResult.score} trên tổng số {submissionResult.totalQuestions} câu.</p>
                   </div>
                 </div>
-                {decks.length > 0 && submissionResult.questions.some((q) => !q.correct) && (
+                {saveCardNotice && <p className="alert success">{saveCardNotice}</p>}
+                {submissionResult.questions.some((q) => !q.correct) && (
                   <div className="save-to-deck-bar">
-                    <span>Lưu câu làm sai vào bộ thẻ:</span>
-                    <select value={targetDeckId} onChange={(event) => setTargetDeckId(event.target.value)}>
-                      {decks.map((deck) => (
-                        <option key={deck.id} value={deck.id}>{deck.title}</option>
-                      ))}
-                    </select>
+                    <span>Chủ đề phát hiện từ bài thi: <strong>{detectExamSubject(takingExam)}</strong></span>
+                    <span style={{ fontSize: 13, color: '#667085' }}>
+                      (Câu sai sẽ tự động lưu vào bộ thẻ chủ đề môn tương ứng, tối đa 50 thẻ/bộ)
+                    </span>
                   </div>
                 )}
                 {submissionResult.questions.map((question, index) => (
@@ -910,19 +957,22 @@ export default function Exams() {
                     {question.explanation && (
                       <p className="review-explanation">Giải thích: <strong>{question.explanation}</strong></p>
                     )}
-                    {!question.correct && decks.length > 0 && (
+                    {!question.correct && (
                       <div className="review-save-action">
+                        {saveCardError[question.questionId] && (
+                          <span className="save-card-error-text">{saveCardError[question.questionId]}</span>
+                        )}
                         <button
                           type="button"
-                          className={`btn ${savedFlashcardIds[question.questionId] ? 'study-known-btn' : 'ghost'}`}
-                          disabled={Boolean(savedFlashcardIds[question.questionId]) || savingFlashcardId === question.questionId}
+                          className={`btn ${savedFlashcardIds[question.questionId]?.saved ? 'study-known-btn' : 'ghost'}`}
+                          disabled={Boolean(savedFlashcardIds[question.questionId]?.saved) || savingFlashcardId === question.questionId}
                           onClick={() => saveWrongQuestionAsFlashcard(question)}
                         >
-                          {savedFlashcardIds[question.questionId]
-                            ? 'Đã lưu vào bộ thẻ ✓'
+                          {savedFlashcardIds[question.questionId]?.saved
+                            ? `Đã lưu (${savedFlashcardIds[question.questionId].deckTitle}) ✓`
                             : savingFlashcardId === question.questionId
                               ? 'Đang lưu...'
-                              : '+ Lưu thành Flashcard'}
+                              : '+ Lưu vào bộ thẻ chủ đề'}
                         </button>
                       </div>
                     )}
