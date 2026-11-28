@@ -35,8 +35,8 @@ build/
 ### Environment & Sensitive Config ###
 .env
 *.env
-src/main/resources/application.properties
-src/main/resources/application-*.properties
+**/application.properties
+**/application-*.properties
 
 ### Frontend (React / Vite) ###
 node_modules/
@@ -44,3 +44,4 @@ dist/
 dist-ssr/
 *.local
 .vite/
+.tsupgrader/
