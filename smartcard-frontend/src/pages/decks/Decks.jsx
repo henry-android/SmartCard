@@ -15,6 +15,10 @@ export default function Decks() {
   const [searchParams, setSearchParams] = useSearchParams()
   const [decks, setDecks] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [formError, setFormError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [deletingId, setDeletingId] = useState(null)
   const [query, setQuery] = useState('')
   const [subject, setSubject] = useState('')
   const [sort, setSort] = useState('newest')
@@ -23,9 +27,12 @@ export default function Decks() {
 
   const load = async () => {
     setLoading(true)
+    setLoadError('')
     try {
       const { data } = await deckService.getAll()
       setDecks(Array.isArray(data) ? data : [])
+    } catch {
+      setLoadError('Không thể tải thư viện bộ thẻ. Vui lòng thử lại.')
     } finally {
       setLoading(false)
     }
@@ -50,16 +57,31 @@ export default function Decks() {
 
   const createDeck = async (event) => {
     event.preventDefault()
-    await deckService.create({ ...form, createdAt: new Date().toISOString(), user: user ? { id: user.id } : null })
-    setShowForm(false)
-    setForm({ title: '', description: '', subject: 'Công nghệ', isPublic: true })
-    load()
+    setSaving(true)
+    setFormError('')
+    try {
+      await deckService.create({ ...form, createdAt: new Date().toISOString(), user: user ? { id: user.id } : null })
+      setShowForm(false)
+      setForm({ title: '', description: '', subject: 'Công nghệ', isPublic: true })
+      await load()
+    } catch (error) {
+      setFormError(error.response?.data?.message || 'Không thể tạo bộ thẻ. Vui lòng thử lại.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const deleteDeck = async (id) => {
     if (!window.confirm('Xóa bộ thẻ này?')) return
-    await deckService.delete(id)
-    load()
+    setDeletingId(id)
+    try {
+      await deckService.delete(id)
+      await load()
+    } catch (error) {
+      setLoadError(error.response?.data?.message || 'Không thể xóa bộ thẻ. Vui lòng thử lại.')
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   return (
@@ -91,6 +113,13 @@ export default function Decks() {
         </select>
       </div>
 
+      {loadError && (
+        <div className="alert error" role="alert">
+          <span>{loadError}</span>
+          <button type="button" className="btn ghost" onClick={load} disabled={loading}>Thử lại</button>
+        </div>
+      )}
+
       {loading ? (
         <div className="deck-grid" aria-label="Đang tải danh sách bộ thẻ">
           {[1, 2, 3, 4].map((item) => (
@@ -104,7 +133,7 @@ export default function Decks() {
             </div>
           ))}
         </div>
-      ) : visibleDecks.length ? (
+      ) : loadError ? null : visibleDecks.length ? (
         <motion.div
           className="deck-grid"
           variants={staggerContainer}
@@ -131,8 +160,8 @@ export default function Decks() {
                     <BookOpen size={15} />
                     <span>Học ngay</span>
                   </Link>
-                  {user && (
-                    <button className="icon-button" type="button" title="Xóa bộ thẻ" onClick={() => deleteDeck(deck.id)}>
+                  {user && deck.user?.id === user.id && (
+                    <button className="icon-button" type="button" title="Xóa bộ thẻ" aria-label={`Xóa bộ thẻ ${deck.title}`} disabled={deletingId === deck.id} onClick={() => deleteDeck(deck.id)}>
                       <Trash2 size={16} />
                     </button>
                   )}
@@ -167,13 +196,14 @@ export default function Decks() {
               onMouseDown={(event) => event.stopPropagation()}
             >
               <h2>Tạo bộ thẻ mới</h2>
+              {formError && <p className="alert error" role="alert">{formError}</p>}
               <label>Tên bộ thẻ<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required /></label>
               <label>Mô tả<textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
               <label>Môn học<select value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })}>{subjects.map((item) => <option key={item}>{item}</option>)}</select></label>
               <label className="check"><input type="checkbox" checked={form.isPublic} onChange={(e) => setForm({ ...form, isPublic: e.target.checked })} /> Công khai bộ thẻ</label>
               <div className="modal-actions">
-                <button type="button" className="btn ghost" onClick={() => setShowForm(false)}>Hủy</button>
-                <button className="btn primary">Tạo bộ thẻ</button>
+                <button type="button" className="btn ghost" onClick={() => setShowForm(false)} disabled={saving}>Hủy</button>
+                <button className="btn primary" disabled={saving}>{saving ? 'Đang tạo...' : 'Tạo bộ thẻ'}</button>
               </div>
             </motion.form>
           </motion.div>

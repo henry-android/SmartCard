@@ -46,6 +46,13 @@ public class DeckService {
         return deckRepository.findAll();
     }
 
+    public List<Deck> getVisibleDecks(User user) {
+        if (user == null) {
+            return deckRepository.findByIsPublicTrue();
+        }
+        return deckRepository.findByIsPublicTrueOrUser_Id(true, user.getId());
+    }
+
     public List<Deck> getPublicDecks() {
         return deckRepository.findByIsPublicTrue();
     }
