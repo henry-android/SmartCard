@@ -10,6 +10,7 @@ import DeckDetail from './pages/decks/DeckDetail'
 import Exams from './pages/exams/Exams'
 import Profile from './pages/user/Profile'
 import NotFound from './pages/page404/Page404'
+import ReviewSession from './pages/review/ReviewSession'
 
 export default function App() {
   const location = useLocation()
@@ -21,6 +22,7 @@ export default function App() {
           <Route path="/" element={<PageTransition><Home /></PageTransition>} />
           <Route path="/decks" element={<PageTransition><Decks /></PageTransition>} />
           <Route path="/decks/:id" element={<PageTransition><DeckDetail /></PageTransition>} />
+          <Route path="/review" element={<PageTransition><ReviewSession /></PageTransition>} />
           <Route path="/exams" element={<PageTransition><Exams /></PageTransition>} />
           <Route path="/profile" element={<PageTransition><Profile /></PageTransition>} />
         </Route>

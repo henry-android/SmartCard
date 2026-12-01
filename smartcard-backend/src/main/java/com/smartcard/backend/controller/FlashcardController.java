@@ -3,6 +3,7 @@ package com.smartcard.backend.controller;
 import com.smartcard.backend.entity.Flashcard;
 import com.smartcard.backend.service.FlashcardService;
 import com.smartcard.backend.service.DeckService;
+import com.smartcard.backend.service.SpacedRepetitionService;
 import com.smartcard.backend.entity.Deck;
 import com.smartcard.backend.entity.User;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +25,9 @@ public class FlashcardController {
 
     @Autowired
     private DeckService deckService;
+
+    @Autowired
+    private SpacedRepetitionService spacedRepetitionService;
 
     public static final int MAX_CARDS_PER_DECK = 50;
 
@@ -175,8 +179,7 @@ public class FlashcardController {
 
     @DeleteMapping("/{id}")
     public void deleteFlashcard(@PathVariable Integer id) {
+        spacedRepetitionService.removeSchedulesForFlashcard(id);
         flashcardService.deleteFlashcard(id);
     }
-
-    
-} 
+}

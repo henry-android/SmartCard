@@ -5,6 +5,7 @@ import { CheckCircle2, FileUp, Layers, Pencil, Plus, RotateCcw, Shuffle, Sparkle
 import { deckService } from '../../common/api/services/deckService'
 import { flashcardService } from '../../common/api/services/flashcardService'
 import { useAuth } from '../../common/hooks/authentication/AuthProvider'
+import { spacedRepetitionService } from '../../common/api/services/spacedRepetitionService'
 import { clearDeckCardStatuses, getDeckCardStatuses, recordDeckStudyActivity } from '../../common/utils/studyStats'
 
 function speakText(text, subject) {
@@ -234,6 +235,7 @@ export default function DeckDetail() {
   const [flippedGrid, setFlippedGrid] = useState({})
   const [cardStatus, setCardStatus] = useState({})
   const [sessionDone, setSessionDone] = useState(false)
+  const [scheduleError, setScheduleError] = useState('')
   const [dragOffset, setDragOffset] = useState(0)
   const [isDragging, setIsDragging] = useState(false)
   const [exitDirection, setExitDirection] = useState(null)
@@ -331,6 +333,11 @@ export default function DeckDetail() {
       if (status && deck) {
         setCardStatus((prev) => ({ ...prev, [activeCard.id]: status }))
         recordDeckStudyActivity(user?.id, deck, activeCard.id, status)
+        if (user?.id) {
+          spacedRepetitionService.submitReview(activeCard.id, status === 'review' ? 'AGAIN' : 'GOOD')
+            .then(() => setScheduleError(''))
+            .catch(() => setScheduleError('Không lưu được lịch ôn cho thẻ này. Hãy thử lại trong mục Ôn tập.'))
+        }
       }
       setExitDirection(direction)
       if (transitionTimer.current) clearTimeout(transitionTimer.current)
@@ -595,6 +602,8 @@ export default function DeckDetail() {
           <div className="study-progress-track" aria-hidden="true">
             <span style={{ width: `${progressPercent}%` }} />
           </div>
+
+          {scheduleError && <p className="alert error review-schedule-alert" role="alert">{scheduleError}</p>}
 
           {sessionDone ? (
             <div className="study-complete-card">

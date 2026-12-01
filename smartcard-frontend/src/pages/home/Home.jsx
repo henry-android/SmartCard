@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowRight, BrainCircuit, Layers, RotateCw, Sparkles, TrendingUp } from 'lucide-react'
+import { ArrowRight, BrainCircuit, CalendarClock, Layers, RotateCw, Sparkles, TrendingUp } from 'lucide-react'
 import Tilt3DCard from '../../components/ui/Tilt3DCard'
 import { staggerContainer, staggerItem } from '../../components/ui/PageTransition'
+import { useAuth } from '../../common/hooks/authentication/AuthProvider'
+import { spacedRepetitionService } from '../../common/api/services/spacedRepetitionService'
 
 const demoCards = [
   {
@@ -24,9 +26,31 @@ const demoCards = [
 ]
 
 export default function Home() {
+  const { user } = useAuth()
   const [sampleIndex, setSampleIndex] = useState(0)
   const [sampleFlipped, setSampleFlipped] = useState(false)
+  const [dueCount, setDueCount] = useState(0)
+  const [dueLoading, setDueLoading] = useState(false)
+  const [dueError, setDueError] = useState('')
   const sample = demoCards[sampleIndex]
+
+  const loadDueCount = async () => {
+    if (!user) return
+    setDueLoading(true)
+    setDueError('')
+    try {
+      const { data } = await spacedRepetitionService.getDueCount()
+      setDueCount(Number(data?.count) || 0)
+    } catch {
+      setDueError('Chưa tải được lịch ôn.')
+    } finally {
+      setDueLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (user) loadDueCount()
+  }, [user?.id])
 
   const nextSample = (event) => {
     event.stopPropagation()
@@ -122,6 +146,28 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
+
+      {user && (
+        <section className="container due-review-section" aria-labelledby="due-review-title">
+          <div className="due-review-card">
+            <span className="due-review-icon"><CalendarClock size={23} /></span>
+            <div className="due-review-copy">
+              <p className="eyebrow dark">ÔN TẬP CÁ NHÂN</p>
+              <h2 id="due-review-title">
+                {dueLoading ? 'Đang kiểm tra lịch ôn...' : dueError ? 'Lịch ôn chưa tải được' : dueCount ? `${dueCount} thẻ đến hạn ôn` : 'Hôm nay chưa có thẻ đến hạn'}
+              </h2>
+              <p>{dueError || (dueCount ? 'Ôn nhanh các thẻ đã đến thời điểm cần ghi nhớ lại.' : 'Học một bộ thẻ trước, SmartCard sẽ xếp lịch ôn cho bạn.')}</p>
+            </div>
+            {dueError ? (
+              <button type="button" className="btn ghost" onClick={loadDueCount} disabled={dueLoading}>Thử lại</button>
+            ) : dueCount > 0 ? (
+              <Link className="btn primary" to="/review">Bắt đầu ôn <ArrowRight size={16} /></Link>
+            ) : (
+              <Link className="btn ghost" to="/decks">Chọn bộ thẻ</Link>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="container features">
         <div className="section-heading">

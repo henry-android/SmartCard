@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   BookOpen,
+  CalendarClock,
   ClipboardCheck,
   Flame,
   House,
@@ -18,6 +19,7 @@ import { loadStudyStats } from '../../common/utils/studyStats'
 
 const navItems = [
   { to: '/', label: 'Trang chủ', icon: House, end: true },
+  { to: '/review', label: 'Ôn tập đến hạn', icon: CalendarClock },
   { to: '/decks', label: 'Bộ thẻ', icon: Layers },
   { to: '/exams', label: 'Kiểm tra', icon: ClipboardCheck },
   { to: '/profile', label: 'Tài khoản', icon: UserRound },

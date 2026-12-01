@@ -13,7 +13,7 @@ import com.smartcard.backend.entity.User;
 public interface DeckRepository extends JpaRepository<Deck, Integer> {
     List<Deck> findByIsPublicTrue();
 
-    List<Deck> findByIsPublicTrueOrUser_Id(Boolean isPublic, Integer userId);
+    List<Deck> findByIsPublicTrueOrUser_Id(Integer userId);
 
     Page<Deck> findByTitleContainingIgnoreCase(String keyword, Pageable pageable);
 

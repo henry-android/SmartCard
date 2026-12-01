@@ -50,7 +50,7 @@ public class DeckService {
         if (user == null) {
             return deckRepository.findByIsPublicTrue();
         }
-        return deckRepository.findByIsPublicTrueOrUser_Id(true, user.getId());
+        return deckRepository.findByIsPublicTrueOrUser_Id(user.getId());
     }
 
     public List<Deck> getPublicDecks() {
