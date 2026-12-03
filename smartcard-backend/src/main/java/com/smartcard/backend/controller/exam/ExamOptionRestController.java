@@ -3,7 +3,6 @@ package com.smartcard.backend.controller.exam;
 import com.smartcard.backend.entity.User;
 import com.smartcard.backend.entity.exam.Exam;
 import com.smartcard.backend.entity.exam.ExamOption;
-import com.smartcard.backend.entity.exam.ExamQuestion;
 import com.smartcard.backend.service.exam.ExamOptionService;
 import com.smartcard.backend.service.exam.ExamQuestionService;
 import jakarta.servlet.http.HttpSession;
