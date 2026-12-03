@@ -9,8 +9,8 @@
 
 ## Screenshots
 
-| Study library | Exam practice |
-| --- | --- |
+| Study library                                           | Exam practice                                   |
+| ------------------------------------------------------- | ----------------------------------------------- |
 | ![Flashcard library](docs/images/flashcard-library.png) | ![Exam practice](docs/images/exam-practice.png) |
 
 Add screenshots at the paths shown above when they are available.
@@ -126,7 +126,3 @@ npm install
 npm run build
 npm run preview
 ```
-
-## Author
-
-Add the project author's name and profile link here.
