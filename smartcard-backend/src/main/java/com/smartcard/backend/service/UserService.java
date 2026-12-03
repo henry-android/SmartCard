@@ -75,6 +75,10 @@ public class UserService {
         return userRepository.findByEmail(email);
     }
 
+    public Optional<User> findByGoogleId(String googleId) {
+        return userRepository.findByGoogleId(googleId);
+    }
+
     public Optional<User> findById(Integer id) {
         return userRepository.findById(id);
     }

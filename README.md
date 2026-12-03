@@ -1,12 +1,23 @@
 # SmartCard
 
-SmartCard brings flashcard study and exam practice together. Create public or private decks, review cards with spaced repetition, and track results from quizzes and timed exams. AI can turn questions from PDF or Word documents into editable multiple-choice exams, and generate flashcards from a topic; scanned PDFs can use optional Tesseract OCR.
+SmartCard gives learners one place to build flashcard decks, review with spaced repetition, and prepare for exams. Create public or private decks, track quiz and exam results, or use AI to turn questions from PDF and Word documents into editable multiple-choice exams. Scanned PDFs can be processed with optional Tesseract OCR.
 
 ![Java 21](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot 3.5.3](https://img.shields.io/badge/Spring%20Boot-3.5.3-6DB33F)
 ![React 18](https://img.shields.io/badge/React-18-61DAFB)
 ![Vite 6](https://img.shields.io/badge/Vite-6-646CFF)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-supported-4169E1)
+
+## Contents
+
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Architecture](#architecture-and-core-flow)
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Getting started](#getting-started)
+- [API overview](#api-overview)
+- [Configuration reference](#configuration-reference)
 
 ## Screenshots
 
@@ -33,13 +44,15 @@ SmartCard brings flashcard study and exam practice together. Create public or pr
 ### Accounts
 
 - **Manage access:** Register, sign in, and view or update a profile.
+- **Sign in with Google:** Verify Google credentials on the backend and continue with the app's session-based login.
 - **Recover accounts:** Use email-based OTP and password change flows.
 
 ## Architecture and core flow
 
 ```mermaid
 flowchart LR
-    Browser[React and Vite client] -->|HTTP / JSON| API[Spring Boot REST API]
+    Browser[React and Vite client] -->|Google Identity Services credential| API[Spring Boot REST API]
+    Google[Google Identity Services] --> Browser
     API -->|JPA| DB[(PostgreSQL)]
     Browser -->|Multipart document upload| API
     API -->|PDFBox / Apache POI| Extract[Text extraction]
@@ -57,7 +70,7 @@ flowchart LR
 | Backend | Java 21, Spring Boot 3.5.3, Spring Web, Spring Data JPA, Validation, Actuator, Spring Mail |
 | Data | PostgreSQL; Hibernate schema update at startup (`ddl-auto=update`) |
 | Document processing | Apache PDFBox 2.0.29, Apache POI 5.2.3; optional Tesseract OCR |
-| AI integration | OpenRouter chat completions API |
+| Identity and AI | Google Identity Services, Google API Client for ID token verification, OpenRouter chat completions API |
 | Frontend | React 18.3.1, Vite 6, React Router 7, Axios, Framer Motion, Lucide React, Sass |
 | Development and tests | Maven Wrapper, npm, Vitest 3, Spring Boot Test, Selenium 4.23.0 |
 
@@ -65,19 +78,19 @@ flowchart LR
 
 ```text
 SmartCard/
-├── docs/images/                         # README screenshots
-├── smartcard-backend/
-│   ├── src/main/java/.../controller/    # REST API controllers
-│   ├── src/main/java/.../service/       # Business logic and integrations
-│   ├── src/main/java/.../entity/        # JPA entities
-│   ├── src/main/resources/              # Spring configuration and samples
-│   └── src/test/                        # Backend tests
-└── smartcard-frontend/
-    ├── public/                           # Static assets
-    └── src/
-        ├── common/                       # API clients, hooks, styles, utilities
-        ├── components/                   # Shared UI and layout
-        └── pages/                        # Decks, exams, review, auth, profile
+|-- docs/images/                      # README screenshots
+|-- smartcard-backend/
+|   |-- src/main/java/.../controller/ # REST API controllers
+|   |-- src/main/java/.../service/    # Business logic and integrations
+|   |-- src/main/java/.../entity/     # JPA entities
+|   |-- src/main/resources/           # Configuration and safe properties template
+|   `-- src/test/                     # Backend tests
+`-- smartcard-frontend/
+    |-- public/                       # Static assets
+    `-- src/
+        |-- common/                   # API clients, hooks, styles, utilities
+        |-- components/               # Shared UI and layout
+        `-- pages/                    # Decks, exams, review, auth, profile
 ```
 
 ## Getting started
@@ -87,38 +100,69 @@ SmartCard/
 - Java 21
 - Node.js and npm
 - PostgreSQL
-- Tesseract OCR with the required language data, only for scanned PDF imports
+- Tesseract OCR with Vietnamese and English language data, only for scanned PDF imports
 - OpenRouter API key for AI-assisted exam question imports
-- SMTP account credentials for email-based account flows
+- SMTP account credentials if email-based OTP/password flows are needed
+- Google OAuth Web Client ID if Google sign-in is needed
 
 ### 1. Create the database
 
-Create a PostgreSQL database named `smartcard`. The backend defaults to `jdbc:postgresql://localhost:5432/smartcard`; set `DB_URL` to use another location. Hibernate updates the schema at startup.
+Create a PostgreSQL database named `smartcard` (or choose another name and update `DB_URL`). Hibernate updates the schema at startup.
 
 ### 2. Configure and run the backend
 
-The backend reads settings from `smartcard-backend/src/main/resources/application.properties`. Set database, AI, and mail credentials in the environment. The examples below use PowerShell; supply your own credentials and do not commit them.
+`application.properties` is intentionally ignored by Git, so a fresh clone will not contain it. From the repository root, copy the safe template and open the local file:
+
+```powershell
+Copy-Item smartcard-backend/src/main/resources/application.properties.example smartcard-backend/src/main/resources/application.properties
+notepad smartcard-backend/src/main/resources/application.properties
+```
+
+Replace the sample values with your own database, AI, Google, and (if needed) SMTP settings. These are **properties file entries**:
+
+```properties
+spring.datasource.url=jdbc:postgresql://localhost:5432/smartcard
+spring.datasource.username=your_db_username
+spring.datasource.password=your_db_password
+openrouter.api-key=your_openrouter_api_key
+GOOGLE_CLIENT_ID=your-google-oauth-client-id
+spring.mail.username=your_smtp_username
+spring.mail.password=your_smtp_password
+```
+
+Save the file. It is ignored by Git; do not commit real credentials. Alternatively, set environment variables in the same PowerShell window before starting the backend. These are **PowerShell commands**, not properties file entries:
 
 ```powershell
 $env:DB_URL = "jdbc:postgresql://localhost:5432/smartcard"
 $env:DB_USERNAME = "your_db_username"
 $env:DB_PASSWORD = "your_db_password"
 $env:OPENROUTER_API_KEY = "your_openrouter_api_key"
+$env:GOOGLE_CLIENT_ID = "your-google-oauth-client-id"
 $env:SPRING_MAIL_USERNAME = "your_smtp_username"
 $env:SPRING_MAIL_PASSWORD = "your_smtp_password"
-cd smartcard-backend
-./mvnw.cmd spring-boot:run
 ```
 
-The API listens on port `8087` by default. Set `SERVER_PORT` to change it. Other settings include `OPENROUTER_MODEL`, `MAIL_HOST`, `MAIL_PORT`, `UPLOAD_BASE_PATH`, `TESSERACT_CMD`, and `TESSERACT_LANGUAGE`.
+In IntelliJ, set the same names under **Run > Edit Configurations > Environment variables**. The API listens on port `8087` by default. Other optional settings include `SERVER_PORT`, `OPENROUTER_MODEL`, `MAIL_HOST`, `MAIL_PORT`, `UPLOAD_BASE_PATH`, `TESSERACT_CMD`, and `TESSERACT_LANGUAGE`.
+
+Run the backend from the repository root:
+
+```powershell
+cd smartcard-backend
+.\mvnw.cmd spring-boot:run
+```
 
 ### 3. Configure and run the frontend
 
-The frontend defaults to `http://localhost:8087` for its API. If the backend uses another URL, create `smartcard-frontend/.env.local`:
+From the repository root, copy the frontend environment template. Open the new local file and replace the sample Google Client ID:
 
-```dotenv
-VITE_API_URL=http://localhost:8087
+```powershell
+Copy-Item smartcard-frontend/.env.example smartcard-frontend/.env.local
+notepad smartcard-frontend/.env.local
 ```
+
+The file should contain `VITE_API_URL=http://localhost:8087` and `VITE_GOOGLE_CLIENT_ID=your-google-oauth-client-id`. Set the same Client ID in the backend properties or IntelliJ environment variables. In Google Cloud Console, add `http://localhost:5173` as an authorized JavaScript origin. This integration does not use an OAuth redirect callback or Client Secret.
+
+On first Google sign-in, a verified email matching an existing account is linked to that account; otherwise, SmartCard creates a new `USER` account.
 
 Then start the Vite development server:
 
@@ -145,7 +189,8 @@ The REST API is served from the backend origin on port `8087` by default.
 
 | Route group | Purpose |
 | --- | --- |
-| `/api/auth` | Login, registration, current session, logout |
+| `/api/auth` | Login, Google login, registration, current session, logout |
+| `/api/ai` | AI-generated question drafts from flashcard content |
 | `/api/users` | User profile and account email/password flows |
 | `/api/decks`, `/api/flashcards` | Deck and flashcard management |
 | `/api/spaced-repetitions` | Due review cards and review scheduling |
@@ -159,8 +204,10 @@ The REST API is served from the backend origin on port `8087` by default.
 | --- | --- |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | PostgreSQL connection |
 | `SERVER_PORT` | Backend HTTP port (default `8087`) |
+| `GOOGLE_CLIENT_ID` | Google Web Client ID used by the backend to verify ID tokens |
 | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | AI-assisted question import |
 | `MAIL_HOST`, `MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | SMTP delivery for account flows |
 | `UPLOAD_BASE_PATH` | Uploaded file storage directory |
 | `TESSERACT_CMD`, `TESSERACT_LANGUAGE` | Optional OCR executable and language configuration |
 | `VITE_API_URL` | Backend base URL used by the frontend |
+| `VITE_GOOGLE_CLIENT_ID` | Google Web Client ID used to render the Google sign-in button |

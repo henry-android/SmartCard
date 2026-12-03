@@ -311,6 +311,10 @@ textarea { min-height: 96px; resize: vertical; }
 .auth-form { width: min(420px, 100%); display: grid; gap: 15px; }
 .auth-form h2 { text-align: center; font-size: 30px; }
 .auth-form label { display: grid; gap: 7px; font-weight: 600; }
+.auth-divider { display: flex; align-items: center; gap: 12px; color: #98a2b3; font-size: 12px; }
+.auth-divider::before, .auth-divider::after { content: ''; height: 1px; flex: 1; background: #eaecf0; }
+.google-login-button { display: flex; justify-content: center; min-height: 42px; }
+.auth-loading { margin: 0; text-align: center; color: #667085; font-size: 13px; }
 .auth-switch { text-align: center; }
 .auth-switch a { color: #5b67d8; font-weight: 700; }
 .alert { border-radius: 8px; padding: 11px 13px; }

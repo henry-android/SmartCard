@@ -2,6 +2,7 @@ package com.smartcard.backend.controller;
 
 import com.smartcard.backend.entity.User;
 import com.smartcard.backend.service.UserService;
+import com.smartcard.backend.service.GoogleAuthService;
 import jakarta.servlet.http.HttpSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,13 +25,16 @@ class AuthControllerRegisterTest {
     private UserService userService;
 
     @Mock
+    private GoogleAuthService googleAuthService;
+
+    @Mock
     private HttpSession session;
 
     private AuthApiController authController;
 
     @BeforeEach
     void setUp() {
-        authController = new AuthApiController(userService);
+        authController = new AuthApiController(userService, googleAuthService);
     }
 
     @Test

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.smartcard.backend.entity.Role;
 import com.smartcard.backend.entity.User;
+import com.smartcard.backend.service.GoogleAuthService;
 import com.smartcard.backend.service.UserService;
 
 import jakarta.servlet.http.HttpSession;
@@ -23,10 +24,13 @@ import lombok.RequiredArgsConstructor;
 public class AuthApiController {
 
     private final UserService userService;
+    private final GoogleAuthService googleAuthService;
 
     public record LoginRequest(String username, String password) {}
 
     public record SignupRequest(String username, String email, String password, String confirmPassword) {}
+
+    public record GoogleLoginRequest(String credential) {}
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpSession session) {
@@ -52,6 +56,21 @@ public class AuthApiController {
         userService.saveUser(user);
         session.setAttribute("loggedInUser", user);
         return ResponseEntity.ok(authUser(user));
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<?> googleLogin(@RequestBody GoogleLoginRequest request, HttpSession session) {
+        try {
+            User user = googleAuthService.authenticate(request == null ? null : request.credential());
+            session.setAttribute("loggedInUser", user);
+            return ResponseEntity.ok(authUser(user));
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message", exception.getMessage()));
+        } catch (IllegalStateException exception) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("message", exception.getMessage()));
+        }
     }
 
     @PostMapping("/signup")

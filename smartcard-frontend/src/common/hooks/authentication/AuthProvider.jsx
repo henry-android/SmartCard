@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { authService } from '../../api/services/authService'
 
 const AuthContext = createContext(null)
@@ -20,6 +20,12 @@ export function AuthProvider({ children }) {
     return data
   }
 
+  const loginWithGoogle = useCallback(async (credential) => {
+    const { data } = await authService.googleLogin(credential)
+    setUser(data)
+    return data
+  }, [])
+
   const signup = async (payload) => {
     const { data } = await authService.signup(payload)
     setUser(data)
@@ -39,7 +45,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout, updateUserProfile }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, signup, logout, updateUserProfile }}>
       {children}
     </AuthContext.Provider>
   )

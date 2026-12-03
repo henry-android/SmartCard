@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Sparkles } from 'lucide-react'
@@ -8,8 +8,64 @@ export default function Login() {
   const [form, setForm] = useState({ username: '', password: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const { login } = useAuth()
+  const [googleLoading, setGoogleLoading] = useState(false)
+  const googleButtonRef = useRef(null)
+  const { login, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+
+  useEffect(() => {
+    if (!googleClientId || !googleButtonRef.current) return undefined
+
+    let cancelled = false
+    const initializeGoogleButton = () => {
+      if (cancelled || !window.google?.accounts?.id || !googleButtonRef.current) return
+
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async ({ credential }) => {
+          setGoogleLoading(true)
+          setError('')
+          try {
+            await loginWithGoogle(credential)
+            navigate('/decks')
+          } catch (err) {
+            setError(err.response?.data?.message || 'Không thể đăng nhập bằng Google.')
+          } finally {
+            setGoogleLoading(false)
+          }
+        },
+      })
+      window.google.accounts.id.renderButton(googleButtonRef.current, {
+        theme: 'outline',
+        size: 'large',
+        shape: 'rectangular',
+        text: 'continue_with',
+        width: Math.min(360, googleButtonRef.current.clientWidth || 360),
+        locale: 'vi',
+      })
+    }
+
+    let script = document.querySelector('script[data-google-identity]')
+    if (!script) {
+      script = document.createElement('script')
+      script.src = 'https://accounts.google.com/gsi/client'
+      script.async = true
+      script.defer = true
+      script.dataset.googleIdentity = 'true'
+      script.addEventListener('load', initializeGoogleButton)
+      document.head.appendChild(script)
+    } else if (window.google?.accounts?.id) {
+      initializeGoogleButton()
+    } else {
+      script.addEventListener('load', initializeGoogleButton)
+    }
+
+    return () => {
+      cancelled = true
+      script?.removeEventListener('load', initializeGoogleButton)
+    }
+  }, [googleClientId, loginWithGoogle, navigate])
 
   const submit = async (event) => {
     event.preventDefault()
@@ -57,6 +113,13 @@ export default function Login() {
             <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
           </label>
           <button className="btn primary full" disabled={loading}>{loading ? 'Đang đăng nhập...' : 'Đăng nhập'}</button>
+          {googleClientId && (
+            <>
+              <div className="auth-divider"><span>hoặc tiếp tục với</span></div>
+              <div className="google-login-button" ref={googleButtonRef} aria-label="Đăng nhập bằng Google" />
+              {googleLoading && <p className="auth-loading">Đang xác thực Google...</p>}
+            </>
+          )}
           <p className="auth-switch">Chưa có tài khoản? <Link to="/signup">Đăng ký ngay</Link></p>
         </form>
       </div>

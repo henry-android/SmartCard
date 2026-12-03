@@ -2,7 +2,7 @@ package com.smartcard.backend.util;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URL;
+import java.net.URI;
 import java.nio.file.*;
 import java.util.UUID;
 
@@ -30,7 +30,7 @@ public class ImageHelper {
         String filename = UUID.randomUUID() + ".jpg";
         Path destination = folderPath.resolve(filename);
 
-        try (InputStream in = new URL(imageUrl).openStream()) {
+        try (InputStream in = URI.create(imageUrl).toURL().openStream()) {
             Files.copy(in, destination, StandardCopyOption.REPLACE_EXISTING);
         }
 
