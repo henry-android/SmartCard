@@ -174,6 +174,29 @@ npm run dev
 
 Open the URL printed by Vite (normally `http://localhost:5173`). Backend CORS currently allows `http://localhost:5173` and `http://localhost:3000`.
 
+### Run Selenium UI tests
+
+Requires Java 21, Chrome, and the application services used by the test. Use a local test database; never run UI tests against production data.
+
+Run all Selenium test classes from PowerShell:
+
+```powershell
+cd smartcard-backend
+.\mvnw.cmd "-Dtest=LoginPageTest,SignupPageTest,DeckCreatePageTest" "-DbaseUrl=http://localhost:5173" "-Dheadless=true" test
+```
+
+To run one class or method, change `-Dtest` (for example, `-Dtest=LoginPageTest#testLoginSuccess`). Set `-Dheadless=false` to view Chrome. Selenium Manager resolves ChromeDriver when needed.
+
+> **Compatibility:** The tests still default to the legacy URL `http://localhost:8088` and use legacy UI selectors. For the current app, Selenium's `baseUrl` must point to the Vite frontend (`http://localhost:5173`), not the backend API (`http://localhost:8087`). Update the selectors before relying on these tests against the current UI. Google OAuth is not covered.
+
+**IntelliJ IDEA:** Open `smartcard-backend` as a Maven project, start the required local services, then run a class under `src/test/java/com/selenium` using the gutter icon. In **Run > Edit Configurations > JUnit > VM options**, set:
+
+```text
+-DbaseUrl=http://localhost:5173 -Dheadless=true
+```
+
+Reports: `smartcard-backend/target/surefire-reports`.
+
 ### Production frontend build
 
 ```powershell
