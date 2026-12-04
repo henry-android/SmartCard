@@ -77,6 +77,8 @@ public class UserController {
         return ResponseEntity.ok(Map.of(
                 "id", user.getId(),
                 "username", user.getUsername(),
+                "displayName", user.getDisplayName() == null || user.getDisplayName().isBlank()
+                        ? user.getUsername() : user.getDisplayName(),
                 "email", user.getEmail() == null ? "" : user.getEmail(),
                 "avatarUrl", user.getAvatarUrl() == null ? "" : user.getAvatarUrl(),
                 "message", "Cập nhật hồ sơ thành công"

@@ -97,12 +97,12 @@ export default function Profile() {
       <div className="profile-layout">
         <div className="profile-card">
           {user.avatarUrl ? (
-            <img className="avatar-img" src={user.avatarUrl} alt={user.username} />
+            <img className="avatar-img" src={user.avatarUrl} alt={user.displayName || user.username} />
           ) : (
-            <div className="avatar">{user.username?.charAt(0).toUpperCase()}</div>
+            <div className="avatar">{(user.displayName || user.username)?.charAt(0).toUpperCase()}</div>
           )}
           <div className="profile-info">
-            <h2>{user.username}</h2>
+            <h2>{user.displayName || user.username}</h2>
             <p>{user.email || 'Chưa cập nhật email'}</p>
             <span className="profile-role-pill">{user.role}</span>
           </div>

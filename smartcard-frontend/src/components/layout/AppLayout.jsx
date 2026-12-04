@@ -231,9 +231,9 @@ export default function AppLayout() {
                 <Link className="header-user-badge" to="/profile" title="Mở tài khoản">
                   {user.avatarUrl
                     ? <img src={user.avatarUrl} alt="" />
-                    : <span className="header-avatar-fallback">{user.username?.charAt(0)?.toUpperCase() || 'U'}</span>}
+                    : <span className="header-avatar-fallback">{(user.displayName || user.username)?.charAt(0)?.toUpperCase() || 'U'}</span>}
                   <span className="header-user-details">
-                    <strong>{user.username}</strong>
+                    <strong>{user.displayName || user.username}</strong>
                     <small>{user.role === 'ADMIN' ? 'Admin' : 'User'}</small>
                   </span>
                 </Link>

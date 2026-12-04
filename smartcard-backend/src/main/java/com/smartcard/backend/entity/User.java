@@ -25,6 +25,9 @@ public class User {
     @Column(columnDefinition = "TEXT")
     private String username;
 
+    @Column(name = "display_name")
+    private String displayName;
+
     private String email;
 
     @Column(name = "google_id", unique = true)

@@ -26,7 +26,7 @@ const navItems = [
 ]
 
 function Avatar({ user }) {
-  const initials = user?.username?.trim()?.charAt(0)?.toUpperCase() || 'U'
+  const initials = (user?.displayName || user?.username)?.trim()?.charAt(0)?.toUpperCase() || 'U'
   return user?.avatarUrl ? (
     <img className="sidebar-avatar" src={user.avatarUrl} alt="" />
   ) : (
@@ -144,13 +144,13 @@ export default function Sidebar({
               <Link
                 className="sidebar-user-profile"
                 to="/profile"
-                title={isCollapsed ? `${user.username} · ${role}` : undefined}
+                title={isCollapsed ? `${user.displayName || user.username} · ${role}` : undefined}
                 onClick={onCloseMobile}
               >
                 <Avatar user={user} />
                 {!isCollapsed && (
                   <span className="sidebar-user-text">
-                    <strong>{user.username}</strong>
+                    <strong>{user.displayName || user.username}</strong>
                     <small>{role}</small>
                   </span>
                 )}
