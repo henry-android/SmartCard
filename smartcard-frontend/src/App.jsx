@@ -12,6 +12,7 @@ import Profile from './pages/user/Profile'
 import NotFound from './pages/page404/Page404'
 import ReviewSession from './pages/review/ReviewSession'
 import ForgotPassword from './pages/login/ForgotPassword'
+import Analytics from './pages/analytics/Analytics'
 
 export default function App() {
   const location = useLocation()
@@ -26,6 +27,7 @@ export default function App() {
           <Route path="/review" element={<PageTransition><ReviewSession /></PageTransition>} />
           <Route path="/exams" element={<PageTransition><Exams /></PageTransition>} />
           <Route path="/profile" element={<PageTransition><Profile /></PageTransition>} />
+          <Route path="/analytics" element={<PageTransition><Analytics /></PageTransition>} />
         </Route>
         <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
         <Route path="/forgot-password" element={<PageTransition><ForgotPassword /></PageTransition>} />

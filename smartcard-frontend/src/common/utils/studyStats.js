@@ -5,13 +5,14 @@ function getStorageKey(userId) {
 }
 
 function getTodayKey() {
-  return new Date().toISOString().slice(0, 10)
+  const date = new Date()
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
 function getYesterdayKey() {
   const d = new Date()
   d.setDate(d.getDate() - 1)
-  return d.toISOString().slice(0, 10)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 function defaultStats() {
@@ -19,6 +20,7 @@ function defaultStats() {
     streak: 0,
     lastStudyDate: null,
     totalReviewed: 0,
+    reviewsByDay: {},
     cardStatusesByDeck: {},
     recentDecks: [],
   }
@@ -76,6 +78,9 @@ export function recordDeckStudyActivity(userId, deck, cardId, status) {
     streak: nextStreak,
     lastStudyDate: today,
     totalReviewed: (stats.totalReviewed || 0) + (cardId ? 1 : 0),
+    reviewsByDay: cardId
+      ? { ...(stats.reviewsByDay || {}), [today]: ((stats.reviewsByDay || {})[today] || 0) + 1 }
+      : (stats.reviewsByDay || {}),
     cardStatusesByDeck: {
       ...stats.cardStatusesByDeck,
       [deckKey]: nextStatuses,

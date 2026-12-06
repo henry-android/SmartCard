@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   BookOpen,
   CalendarClock,
+  ChartNoAxesCombined,
   ClipboardCheck,
   Flame,
   House,
@@ -22,6 +23,7 @@ const navItems = [
   { to: '/review', label: 'Ôn tập đến hạn', icon: CalendarClock },
   { to: '/decks', label: 'Bộ thẻ', icon: Layers },
   { to: '/exams', label: 'Kiểm tra', icon: ClipboardCheck },
+  { to: '/analytics', label: 'Tiến độ học', icon: ChartNoAxesCombined },
   { to: '/profile', label: 'Tài khoản', icon: UserRound },
 ]
 

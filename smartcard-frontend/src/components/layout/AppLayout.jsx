@@ -22,6 +22,7 @@ const routeTitles = {
   '/decks': 'Bộ thẻ',
   '/exams': 'Kiểm tra',
   '/profile': 'Tài khoản',
+  '/analytics': 'Tiến độ học',
 }
 
 function getBreadcrumbs(pathname) {
