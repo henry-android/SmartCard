@@ -2,6 +2,8 @@ package com.smartcard.backend.controller.Admin;
 
 import com.smartcard.backend.entity.exam.Exam;
 import com.smartcard.backend.entity.User;
+import com.smartcard.backend.dto.ApiDtos.ExamRequest;
+import com.smartcard.backend.dto.ApiDtos.ExamResponse;
 import com.smartcard.backend.service.exam.ExamService;
 import com.smartcard.backend.util.PermissionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,6 +11,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 
 import java.util.List;
 import java.util.Map;
@@ -23,25 +26,26 @@ public class ExamAdminController {
     private PermissionUtils permissionUtils;
 
     @GetMapping
-    public List<Exam> getAllExams() {
-        return examService.getPublicExams(); // hoặc getAllExams() nếu muốn lấy tất cả
+    public List<ExamResponse> getAllExams() {
+        return examService.getPublicExams().stream().map(ExamResponse::from).toList();
     }
 
     @GetMapping("/{id}")
-    public Exam getExamById(@PathVariable Long id) {
+    public ExamResponse getExamById(@PathVariable Long id) {
         Optional<Exam> exam = examService.getExamById(id);
-        return exam.orElse(null);
+        return exam.map(ExamResponse::from).orElse(null);
     }
 
     @PostMapping
-    public Exam createExam(@RequestBody Exam exam) {
-        return examService.createExam(exam);
+    public ExamResponse createExam(@Valid @RequestBody ExamRequest request) {
+        return ExamResponse.from(examService.createExam(toExam(request)));
     }
 
     @PutMapping("/{id}")
-    public Exam updateExam(@PathVariable Long id, @RequestBody Exam exam) {
+    public ExamResponse updateExam(@PathVariable Long id, @Valid @RequestBody ExamRequest request) {
+        Exam exam = toExam(request);
         exam.setId(id);
-        return examService.createExam(exam);
+        return ExamResponse.from(examService.createExam(exam));
     }
 
     @DeleteMapping("/{id}")
@@ -60,5 +64,14 @@ public class ExamAdminController {
         }
         examService.deleteExam(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private Exam toExam(ExamRequest request) {
+        Exam exam = new Exam();
+        exam.setTitle(request.title().trim());
+        exam.setDescription(request.description());
+        exam.setDuration(request.duration());
+        exam.setPublic(request.isPublic());
+        return exam;
     }
 }

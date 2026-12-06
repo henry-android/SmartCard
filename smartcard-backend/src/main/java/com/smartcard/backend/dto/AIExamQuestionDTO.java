@@ -1,10 +1,22 @@
 package com.smartcard.backend.dto;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 
 public class AIExamQuestionDTO {
+    @NotBlank
+    @Size(max = 10000)
     private String content;
+
+    @Size(max = 10000)
     private String explanation;
-    private List<AIExamOptionDTO> options;
+
+    @NotEmpty
+    @Size(max = 5)
+    private List<@Valid AIExamOptionDTO> options;
 
     public String getContent() {
         return content;

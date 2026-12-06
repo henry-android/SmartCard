@@ -1,3 +1,11 @@
 package com.smartcard.backend.dto;
 
-public record ForgotPasswordRequest(String email, String otp, String newPassword) {}
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record ForgotPasswordRequest(
+        @NotBlank @Email String email,
+        @NotBlank String otp,
+        @NotBlank @Size(min = 8, max = 72) String newPassword) {
+}

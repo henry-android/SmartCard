@@ -1,6 +1,9 @@
 package com.smartcard.backend.dto;
 
+import jakarta.validation.constraints.Size;
+
 public class AIExamOptionDTO {
+    @Size(max = 10000)
     private String content;
     private boolean correct;
 

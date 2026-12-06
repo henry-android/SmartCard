@@ -3,12 +3,15 @@ package com.smartcard.backend.controller.exam;
 import com.smartcard.backend.entity.User;
 import com.smartcard.backend.entity.exam.Exam;
 import com.smartcard.backend.entity.exam.ExamOption;
+import com.smartcard.backend.dto.ApiDtos.ExamOptionRequest;
+import com.smartcard.backend.dto.ApiDtos.ExamOptionResponse;
 import com.smartcard.backend.service.exam.ExamOptionService;
 import com.smartcard.backend.service.exam.ExamQuestionService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.util.List;
 import java.util.Map;
@@ -22,15 +25,12 @@ public class ExamOptionRestController {
     private ExamQuestionService examQuestionService;
 
     @PostMapping
-    public ResponseEntity<?> addOption(@RequestBody ExamOption option, HttpSession session) {
+    public ResponseEntity<?> addOption(@Valid @RequestBody ExamOptionRequest request, HttpSession session) {
         Object sessionUser = session.getAttribute("loggedInUser");
         if (!(sessionUser instanceof User user)) {
             return ResponseEntity.status(401).body(Map.of("message", "Bạn cần đăng nhập."));
         }
-        if (option.getQuestion() == null || option.getQuestion().getId() == null) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Câu hỏi không hợp lệ."));
-        }
-        var question = examQuestionService.getById(option.getQuestion().getId());
+        var question = examQuestionService.getById(request.questionId());
         if (question.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
@@ -38,8 +38,11 @@ public class ExamOptionRestController {
         if (!user.getUsername().equals(exam.getCreatedBy())) {
             return ResponseEntity.status(403).body(Map.of("message", "Bạn không có quyền sửa đề thi này."));
         }
+        ExamOption option = new ExamOption();
         option.setQuestion(question.get());
-        return ResponseEntity.ok(examOptionService.addOption(option));
+        option.setContent(request.content().trim());
+        option.setCorrect(request.correct());
+        return ResponseEntity.ok(ExamOptionResponse.from(examOptionService.addOption(option)));
     }
 
     @GetMapping("/by-question/{questionId}")
@@ -54,7 +57,9 @@ public class ExamOptionRestController {
         if (!isOwner) {
             return ResponseEntity.status(403).body(Map.of("message", "Chỉ chủ đề thi mới được xem đáp án."));
         }
-        List<ExamOption> options = examOptionService.getOptionsByQuestion(question.get());
+        List<ExamOptionResponse> options = examOptionService.getOptionsByQuestion(question.get()).stream()
+                .map(ExamOptionResponse::from)
+                .toList();
         return ResponseEntity.ok(options);
     }
 }

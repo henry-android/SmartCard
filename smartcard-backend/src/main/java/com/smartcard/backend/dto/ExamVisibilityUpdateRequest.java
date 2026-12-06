@@ -1,4 +1,6 @@
 package com.smartcard.backend.dto;
 
-public record ExamVisibilityUpdateRequest(Boolean isPublic) {
+import jakarta.validation.constraints.NotNull;
+
+public record ExamVisibilityUpdateRequest(@NotNull Boolean isPublic) {
 }

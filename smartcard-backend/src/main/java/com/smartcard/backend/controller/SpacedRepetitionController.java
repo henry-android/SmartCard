@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 
 @RestController
 @RequestMapping("/api/spaced-repetitions")
@@ -21,7 +23,7 @@ public class SpacedRepetitionController {
     @Autowired
     private SpacedRepetitionService spacedRepetitionService;
 
-    public record ReviewRequest(String rating) {}
+    public record ReviewRequest(@NotBlank String rating) {}
 
     @GetMapping("/due")
     public ResponseEntity<?> getDueCards(HttpSession session) {
@@ -46,7 +48,7 @@ public class SpacedRepetitionController {
     @PostMapping("/{flashcardId}/review")
     public ResponseEntity<?> reviewCard(
             @PathVariable Integer flashcardId,
-            @RequestBody ReviewRequest request,
+            @Valid @RequestBody ReviewRequest request,
             HttpSession session) {
         Object value = session.getAttribute("loggedInUser");
         if (!(value instanceof User user)) {

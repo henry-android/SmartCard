@@ -10,6 +10,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 import com.smartcard.backend.entity.Role;
 import com.smartcard.backend.entity.User;
@@ -28,14 +32,18 @@ public class AuthApiController {
     private final GoogleAuthService googleAuthService;
     private final PasswordEncoder passwordEncoder;
 
-    public record LoginRequest(String username, String password) {}
+    public record LoginRequest(@NotBlank String username, @NotBlank String password) {}
 
-    public record SignupRequest(String username, String email, String password, String confirmPassword) {}
+    public record SignupRequest(
+            @NotBlank @Size(max = 100) String username,
+            @NotBlank @Email @Size(max = 254) String email,
+            @NotBlank @Size(min = 8, max = 72) String password,
+            @NotBlank String confirmPassword) {}
 
-    public record GoogleLoginRequest(String credential) {}
+    public record GoogleLoginRequest(@NotBlank String credential) {}
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request, HttpSession session) {
+    public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request, HttpSession session) {
         if (request.username() == null || request.username().isBlank()
                 || request.password() == null || request.password().isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng nhập tên đăng nhập và mật khẩu."));
@@ -67,7 +75,7 @@ public class AuthApiController {
     }
 
     @PostMapping("/google")
-    public ResponseEntity<?> googleLogin(@RequestBody GoogleLoginRequest request, HttpSession session) {
+    public ResponseEntity<?> googleLogin(@Valid @RequestBody GoogleLoginRequest request, HttpSession session) {
         try {
             User user = googleAuthService.authenticate(request == null ? null : request.credential());
             session.setAttribute("loggedInUser", user);
@@ -82,7 +90,7 @@ public class AuthApiController {
     }
 
     @PostMapping("/signup")
-    public ResponseEntity<?> signup(@RequestBody SignupRequest request, HttpSession session) {
+    public ResponseEntity<?> signup(@Valid @RequestBody SignupRequest request, HttpSession session) {
         if (request.username() == null || request.username().isBlank()
                 || request.email() == null || request.email().isBlank()
                 || request.password() == null || request.password().isBlank()) {

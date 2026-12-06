@@ -6,6 +6,8 @@ import com.smartcard.backend.service.DeckService;
 import com.smartcard.backend.service.SpacedRepetitionService;
 import com.smartcard.backend.entity.Deck;
 import com.smartcard.backend.entity.User;
+import com.smartcard.backend.dto.ApiDtos.FlashcardRequest;
+import com.smartcard.backend.dto.ApiDtos.FlashcardResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +18,9 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 @RestController
 @RequestMapping("/api/flashcards")
@@ -32,23 +37,24 @@ public class FlashcardController {
     public static final int MAX_CARDS_PER_DECK = 50;
 
     @GetMapping
-    public List<Flashcard> getAllFlashcards() {
-        return flashcardService.getAllFlashcards();
+    public List<FlashcardResponse> getAllFlashcards() {
+        return flashcardService.getAllFlashcards().stream().map(FlashcardResponse::from).toList();
     }
 
     @GetMapping("/{id}")
-    public Optional<Flashcard> getFlashcardById(@PathVariable Integer id) {
-        return flashcardService.getFlashcardById(id);
+    public Optional<FlashcardResponse> getFlashcardById(@PathVariable Integer id) {
+        return flashcardService.getFlashcardById(id).map(FlashcardResponse::from);
     }
 
     @GetMapping("/by-deck/{deckId}")
-    public List<Flashcard> getFlashcardsByDeck(@PathVariable Integer deckId) {
-        return flashcardService.getFlashcardsByDeckId(deckId);
+    public List<FlashcardResponse> getFlashcardsByDeck(@PathVariable Integer deckId) {
+        return flashcardService.getFlashcardsByDeckId(deckId).stream().map(FlashcardResponse::from).toList();
     }
 
     @PostMapping
-    public ResponseEntity<?> createFlashcard(@RequestBody Flashcard flashcard,
+    public ResponseEntity<?> createFlashcard(@Valid @RequestBody FlashcardRequest request,
             @RequestParam(required = false) Integer deckId) {
+        Flashcard flashcard = toFlashcard(request);
         if (deckId != null) {
             Deck deck = deckService.getDeckById(deckId).orElse(null);
             if (deck == null) {
@@ -66,19 +72,19 @@ public class FlashcardController {
             flashcard.setDeck(deck);
         }
         Flashcard saved = flashcardService.saveFlashcard(flashcard);
-        return ResponseEntity.ok(saved);
+        return ResponseEntity.ok(FlashcardResponse.from(saved));
     }
 
     public record SaveWrongQuestionRequest(
-        String term,
-        String definition,
+        @NotBlank @Size(max = 10000) String term,
+        @NotBlank @Size(max = 10000) String definition,
         String subject,
         String examTitle
     ) {}
 
     @PostMapping("/save-wrong-question")
     public ResponseEntity<?> saveWrongQuestion(
-            @RequestBody SaveWrongQuestionRequest req,
+            @Valid @RequestBody SaveWrongQuestionRequest req,
             HttpSession session) {
         if (req.term() == null || req.term().isBlank() || req.definition() == null || req.definition().isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("message", "Nội dung câu hỏi và câu trả lời không được để trống."));
@@ -162,17 +168,20 @@ public class FlashcardController {
             "subject", targetDeck.getSubject(),
             "cardCount", newCount,
             "maxCapacity", MAX_CARDS_PER_DECK,
-            "card", savedCard
+            "card", FlashcardResponse.from(savedCard)
         ));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Flashcard> updateFlashcard(@PathVariable Integer id, @RequestBody Flashcard updated) {
+    public ResponseEntity<FlashcardResponse> updateFlashcard(
+            @PathVariable Integer id,
+            @Valid @RequestBody FlashcardRequest updated) {
         return flashcardService.getFlashcardById(id)
                 .map(existing -> {
-                    existing.setTerm(updated.getTerm());
-                    existing.setDefinition(updated.getDefinition());
-                    return ResponseEntity.ok(flashcardService.saveFlashcard(existing));
+                    existing.setTerm(updated.term().trim());
+                    existing.setDefinition(updated.definition().trim());
+                    existing.setImageUrl(updated.imageUrl());
+                    return ResponseEntity.ok(FlashcardResponse.from(flashcardService.saveFlashcard(existing)));
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -181,5 +190,13 @@ public class FlashcardController {
     public void deleteFlashcard(@PathVariable Integer id) {
         spacedRepetitionService.removeSchedulesForFlashcard(id);
         flashcardService.deleteFlashcard(id);
+    }
+
+    private Flashcard toFlashcard(FlashcardRequest request) {
+        Flashcard flashcard = new Flashcard();
+        flashcard.setTerm(request.term().trim());
+        flashcard.setDefinition(request.definition().trim());
+        flashcard.setImageUrl(request.imageUrl());
+        return flashcard;
     }
 }

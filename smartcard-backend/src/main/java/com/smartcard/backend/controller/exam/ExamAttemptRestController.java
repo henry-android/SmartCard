@@ -3,6 +3,7 @@ package com.smartcard.backend.controller.exam;
 import com.smartcard.backend.dto.ExamAttemptHistoryDTO;
 import com.smartcard.backend.dto.ExamSubmissionResultDTO;
 import com.smartcard.backend.dto.ExamTakeDTO;
+import com.smartcard.backend.dto.ApiDtos.ExamAttemptResponse;
 import com.smartcard.backend.entity.User;
 import com.smartcard.backend.entity.exam.Exam;
 import com.smartcard.backend.entity.exam.ExamAttempt;
@@ -136,7 +137,9 @@ public class ExamAttemptRestController {
         if (!user.getUsername().equals(examOpt.get().getCreatedBy())) {
             return ResponseEntity.status(403).body(Map.of("message", "Bạn không có quyền xem kết quả đề thi này."));
         }
-        List<ExamAttempt> attempts = examAttemptService.getAttemptsByExam(examOpt.get());
+        List<ExamAttemptResponse> attempts = examAttemptService.getAttemptsByExam(examOpt.get()).stream()
+                .map(ExamAttemptResponse::from)
+                .toList();
         return ResponseEntity.ok(attempts);
     }
 }

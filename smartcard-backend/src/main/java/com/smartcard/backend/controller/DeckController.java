@@ -3,7 +3,10 @@ package com.smartcard.backend.controller;
 import com.smartcard.backend.entity.Deck;
 import com.smartcard.backend.entity.User;
 import com.smartcard.backend.service.DeckService;
+import com.smartcard.backend.dto.ApiDtos.DeckRequest;
+import com.smartcard.backend.dto.ApiDtos.DeckResponse;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,30 +30,34 @@ public class DeckController {
     private DeckService deckService;
 
     @GetMapping
-    public List<Deck> getAllDecks(HttpSession session) {
+    public List<DeckResponse> getAllDecks(HttpSession session) {
         Object value = session.getAttribute("loggedInUser");
         User user = value instanceof User loggedInUser ? loggedInUser : null;
-        return deckService.getVisibleDecks(user);
+        return deckService.getVisibleDecks(user).stream().map(DeckResponse::from).toList();
     }
 
     @GetMapping("/{id}")
-    public Optional<Deck> getDeckById(@PathVariable Integer id) {
-        return deckService.getDeckById(id);
+    public Optional<DeckResponse> getDeckById(@PathVariable Integer id) {
+        return deckService.getDeckById(id).map(DeckResponse::from);
     }
 
     @PostMapping
-    public ResponseEntity<?> createDeck(@RequestBody Deck deck, HttpSession session) {
+    public ResponseEntity<?> createDeck(@Valid @RequestBody DeckRequest request, HttpSession session) {
         Object value = session.getAttribute("loggedInUser");
         if (!(value instanceof User user)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("message", "Sign in to create a deck."));
         }
+        Deck deck = toDeck(request);
         deck.setUser(user);
-        return ResponseEntity.ok(deckService.saveDeck(deck));
+        return ResponseEntity.ok(DeckResponse.from(deckService.saveDeck(deck)));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateDeck(@PathVariable Integer id, @RequestBody Deck deck, HttpSession session) {
+    public ResponseEntity<?> updateDeck(
+            @PathVariable Integer id,
+            @Valid @RequestBody DeckRequest request,
+            HttpSession session) {
         Object value = session.getAttribute("loggedInUser");
         if (!(value instanceof User user)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -66,9 +73,10 @@ public class DeckController {
                     .body(Map.of("message", "Only the deck owner can update this deck."));
         }
 
+        Deck deck = toDeck(request);
         deck.setId(id);
         deck.setUser(user);
-        return ResponseEntity.ok(deckService.saveDeck(deck));
+        return ResponseEntity.ok(DeckResponse.from(deckService.saveDeck(deck)));
     }
 
     @DeleteMapping("/{id}")
@@ -90,5 +98,16 @@ public class DeckController {
 
         deckService.deleteDeck(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private Deck toDeck(DeckRequest request) {
+        Deck deck = new Deck();
+        deck.setTitle(request.title().trim());
+        deck.setDescription(request.description());
+        deck.setSubject(request.subject());
+        if (request.isPublic() != null) {
+            deck.setIsPublic(request.isPublic());
+        }
+        return deck;
     }
 }

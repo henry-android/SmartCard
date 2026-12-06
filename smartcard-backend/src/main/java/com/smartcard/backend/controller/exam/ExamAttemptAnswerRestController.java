@@ -5,6 +5,8 @@ import com.smartcard.backend.entity.exam.ExamAttemptAnswer;
 import com.smartcard.backend.entity.exam.ExamAttempt;
 import com.smartcard.backend.entity.exam.ExamOption;
 import com.smartcard.backend.entity.exam.ExamQuestion;
+import com.smartcard.backend.dto.ApiDtos.ExamAttemptAnswerRequest;
+import com.smartcard.backend.dto.ApiDtos.ExamAttemptAnswerResponse;
 import com.smartcard.backend.service.exam.ExamAttemptAnswerService;
 import com.smartcard.backend.service.exam.ExamAttemptService;
 import com.smartcard.backend.service.exam.ExamOptionService;
@@ -13,6 +15,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.util.List;
 import java.util.Map;
@@ -30,20 +33,16 @@ public class ExamAttemptAnswerRestController {
     private ExamOptionService examOptionService;
 
     @PostMapping
-    public ResponseEntity<?> saveAnswer(@RequestBody ExamAttemptAnswer answer, HttpSession session) {
+    public ResponseEntity<?> saveAnswer(
+            @Valid @RequestBody ExamAttemptAnswerRequest request,
+            HttpSession session) {
         Object sessionUser = session.getAttribute("loggedInUser");
         if (!(sessionUser instanceof User user)) {
             return ResponseEntity.status(401).body(Map.of("message", "Bạn cần đăng nhập."));
         }
-        if (answer.getAttempt() == null || answer.getAttempt().getId() == null
-                || answer.getQuestion() == null || answer.getQuestion().getId() == null
-                || answer.getSelectedOption() == null || answer.getSelectedOption().getId() == null) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Câu trả lời không hợp lệ."));
-        }
-
-        var attempt = examAttemptService.getById(answer.getAttempt().getId());
-        var question = examQuestionService.getById(answer.getQuestion().getId());
-        var option = examOptionService.getById(answer.getSelectedOption().getId());
+        var attempt = examAttemptService.getById(request.attemptId());
+        var question = examQuestionService.getById(request.questionId());
+        var option = examOptionService.getById(request.selectedOptionId());
         if (attempt.isEmpty() || question.isEmpty() || option.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
@@ -58,14 +57,14 @@ public class ExamAttemptAnswerRestController {
                 || !examQuestion.getId().equals(selectedOption.getQuestion().getId())) {
             return ResponseEntity.badRequest().body(Map.of("message", "Câu trả lời không thuộc bài thi đang làm."));
         }
+        ExamAttemptAnswer answer = new ExamAttemptAnswer();
         answer.setAttempt(examAttempt);
         answer.setQuestion(examQuestion);
         answer.setSelectedOption(selectedOption);
-        answer.setId(null);
-        answer.setCorrectOption(null);
         answer.setCorrect(selectedOption.isCorrect());
-        examAttemptAnswerService.saveAnswer(answer);
-        return ResponseEntity.ok(Map.of("message", "Đã lưu câu trả lời."));
+        return ResponseEntity.ok(Map.of(
+                "message", "Đã lưu câu trả lời.",
+                "answer", ExamAttemptAnswerResponse.from(examAttemptAnswerService.saveAnswer(answer))));
     }
 
     @GetMapping("/by-attempt/{attemptId}")
@@ -87,7 +86,9 @@ public class ExamAttemptAnswerRestController {
         if (examAttempt.getSubmittedAt() == null) {
             return ResponseEntity.status(403).body(Map.of("message", "Câu trả lời chỉ được xem sau khi nộp bài."));
         }
-        List<ExamAttemptAnswer> answers = examAttemptAnswerService.getAnswersByAttempt(examAttempt);
+        List<ExamAttemptAnswerResponse> answers = examAttemptAnswerService.getAnswersByAttempt(examAttempt).stream()
+                .map(ExamAttemptAnswerResponse::from)
+                .toList();
         return ResponseEntity.ok(answers);
     }
 }

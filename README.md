@@ -209,6 +209,12 @@ npm run preview
 ## API overview
 
 The REST API is served from the backend origin on port `8087` by default.
+When the backend is running, interactive OpenAPI documentation is available at
+`http://localhost:8087/swagger-ui.html`; the generated specification is at
+`http://localhost:8087/api-docs`.
+
+Request validation errors use the same JSON shape, with a stable `errorCode` and field-specific
+messages in `fieldErrors`. Request and response DTOs keep HTTP payloads separate from JPA entities.
 
 | Route group | Purpose |
 | --- | --- |

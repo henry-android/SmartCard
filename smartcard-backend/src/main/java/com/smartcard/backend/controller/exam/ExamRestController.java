@@ -13,6 +13,8 @@ import com.smartcard.backend.dto.AIExamOptionDTO;
 import com.smartcard.backend.dto.ExamAIImportRequest;
 import com.smartcard.backend.dto.ExamQuestionDetailsDTO;
 import com.smartcard.backend.dto.ExamVisibilityUpdateRequest;
+import com.smartcard.backend.dto.ApiDtos.ExamRequest;
+import com.smartcard.backend.dto.ApiDtos.ExamResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -43,6 +45,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 
 @RestController
 @RequestMapping("/api/exams")
@@ -61,22 +65,23 @@ public class ExamRestController {
     private String ocrLanguage;
 
     @PostMapping
-    public ResponseEntity<?> createExam(@RequestBody Exam exam, HttpSession session) {
+    public ResponseEntity<?> createExam(@Valid @RequestBody ExamRequest request, HttpSession session) {
         Object sessionUser = session.getAttribute("loggedInUser");
         if (!(sessionUser instanceof User user)) {
             return ResponseEntity.status(401).body(Map.of("message", "Bạn cần đăng nhập để tạo đề thi."));
         }
+        Exam exam = toExam(request);
         exam.setCreatedBy(user.getUsername());
         exam.setCreatedAt(java.time.LocalDateTime.now());
         exam.setTotalQuestions(0);
         exam.setTotalAttempts(0);
-        return ResponseEntity.ok(examService.createExam(exam));
+        return ResponseEntity.ok(ExamResponse.from(examService.createExam(exam)));
     }
 
     @PatchMapping("/{id}/visibility")
     public ResponseEntity<?> updateExamVisibility(
             @PathVariable Long id,
-            @RequestBody ExamVisibilityUpdateRequest request,
+            @Valid @RequestBody ExamVisibilityUpdateRequest request,
             HttpSession session) {
         Object sessionUser = session.getAttribute("loggedInUser");
         if (!(sessionUser instanceof User user)) {
@@ -129,8 +134,8 @@ public class ExamRestController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Exam>> getPublicExams() {
-        return ResponseEntity.ok(examService.getPublicExams());
+    public ResponseEntity<List<ExamResponse>> getPublicExams() {
+        return ResponseEntity.ok(examService.getPublicExams().stream().map(ExamResponse::from).toList());
     }
 
     @GetMapping("/mine")
@@ -139,7 +144,8 @@ public class ExamRestController {
         if (!(sessionUser instanceof User user)) {
             return ResponseEntity.status(401).body(Map.of("message", "Bạn cần đăng nhập."));
         }
-        return ResponseEntity.ok(examService.getExamsByCreator(user.getUsername()));
+        return ResponseEntity.ok(examService.getExamsByCreator(user.getUsername()).stream()
+                .map(ExamResponse::from).toList());
     }
 
     @GetMapping("/{id}")
@@ -154,7 +160,7 @@ public class ExamRestController {
         if (!value.isPublic() && !isOwner) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(value);
+        return ResponseEntity.ok(ExamResponse.from(value));
     }
 
     @GetMapping("/{id}/questions")
@@ -252,7 +258,7 @@ public class ExamRestController {
     @PostMapping("/ai-import/confirm")
     @Transactional
     public ResponseEntity<?> confirmNewExamImport(
-            @RequestBody ExamAIImportRequest request,
+            @Valid @RequestBody ExamAIImportRequest request,
             HttpSession session) {
         Object sessionUser = session.getAttribute("loggedInUser");
         if (!(sessionUser instanceof User user)) {
@@ -284,14 +290,14 @@ public class ExamRestController {
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "message", "Đã tạo đề thi và lưu " + importedCount + " câu hỏi.",
                 "importedCount", importedCount,
-                "exam", exam));
+                "exam", ExamResponse.from(exam)));
     }
 
     @PostMapping("/{id}/ai-import/confirm")
     @Transactional
     public ResponseEntity<?> confirmImportToExam(
             @PathVariable Long id,
-            @RequestBody List<AIExamQuestionDTO> questions,
+            @NotEmpty @Valid @RequestBody List<@Valid AIExamQuestionDTO> questions,
             HttpSession session) {
         Object sessionUser = session.getAttribute("loggedInUser");
         if (!(sessionUser instanceof User user)) {
@@ -460,6 +466,15 @@ public class ExamRestController {
     }
 
     private record AnalysisResult(List<AIExamQuestionDTO> questions, int rejectedCount) {
+    }
+
+    private Exam toExam(ExamRequest request) {
+        Exam exam = new Exam();
+        exam.setTitle(request.title().trim());
+        exam.setDescription(request.description());
+        exam.setDuration(request.duration());
+        exam.setPublic(request.isPublic());
+        return exam;
     }
 
     private static class ExamImportException extends RuntimeException {

@@ -19,9 +19,12 @@ import com.smartcard.backend.dto.EditProfileRequest;
 import com.smartcard.backend.dto.ChangePasswordRequest;
 import com.smartcard.backend.service.PasswordResetService;
 import com.smartcard.backend.dto.ForgotPasswordRequest;
+import com.smartcard.backend.dto.ApiDtos.UserCreateRequest;
+import com.smartcard.backend.dto.ApiDtos.UserResponse;
 //import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -43,18 +46,23 @@ public class UserController {
     //private BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @GetMapping
-    public List<User> getAllUsers() {
-        return userService.getAllUsers();
+    public List<UserResponse> getAllUsers() {
+        return userService.getAllUsers().stream().map(UserResponse::from).toList();
     }
 
     @GetMapping("/{id}")
-    public Optional<User> getUserById(@PathVariable Integer id) {
-        return userService.findById(id);
+    public Optional<UserResponse> getUserById(@PathVariable Integer id) {
+        return userService.findById(id).map(UserResponse::from);
     }
 
     @PostMapping
-    public User createUser(@RequestBody User user) {
-        return userService.saveUser(user);
+    public UserResponse createUser(@Valid @RequestBody UserCreateRequest request) {
+        User user = new User();
+        user.setUsername(request.username().trim());
+        user.setEmail(request.email().trim().toLowerCase());
+        user.setPassword(passwordEncoder.encode(request.password()));
+        user.setEnabled(true);
+        return UserResponse.from(userService.saveUser(user));
     }
 
     @DeleteMapping("/{id}")
@@ -64,7 +72,7 @@ public class UserController {
 
     // Chỉnh sửa hồ sơ
     @PutMapping("/profile")
-    public ResponseEntity<?> editProfile(@RequestParam Integer userId, @RequestBody EditProfileRequest req, HttpSession session) {
+    public ResponseEntity<?> editProfile(@RequestParam Integer userId, @Valid @RequestBody EditProfileRequest req, HttpSession session) {
         User user = userService.findById(userId).orElse(null);
         if (user == null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
         user.setUsername(req.getUsername());
@@ -97,7 +105,7 @@ public class UserController {
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest request) {
+    public ResponseEntity<?> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         if (request == null || request.email() == null || request.email().isBlank()
                 || request.otp() == null || request.otp().isBlank()
                 || request.newPassword() == null || request.newPassword().length() < 8) {
@@ -113,7 +121,7 @@ public class UserController {
 
     // Đổi mật khẩu với xác thực OTP
     @PostMapping("/change-password")
-    public ResponseEntity<?> changePassword(@RequestBody ChangePasswordRequest req) {
+    public ResponseEntity<?> changePassword(@Valid @RequestBody ChangePasswordRequest req) {
         User user = userService.findByEmailIgnoreCase(req.getEmail()).orElse(null);
         if (user == null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
         if (user.getPassword() == null || !matchesPassword(req.getCurrentPassword(), user.getPassword())) {
