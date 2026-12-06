@@ -17,16 +17,16 @@ import com.smartcard.backend.service.UserService;
 
 import com.smartcard.backend.dto.EditProfileRequest;
 import com.smartcard.backend.dto.ChangePasswordRequest;
-import com.smartcard.backend.service.OtpMailService;
+import com.smartcard.backend.service.PasswordResetService;
+import com.smartcard.backend.dto.ForgotPasswordRequest;
 //import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import jakarta.servlet.http.HttpSession;
-import java.util.HashMap;
 import java.util.Map;
-import java.util.Random;
 
 @RestController
 @RequestMapping("/api/users")
@@ -35,9 +35,10 @@ public class UserController {
     private UserService userService;
 
     @Autowired
-    private OtpMailService otpMailService;
+    private PasswordEncoder passwordEncoder;
 
-    private Map<String, String> otpStore = new HashMap<>(); // email -> otp
+    @Autowired
+    private PasswordResetService passwordResetService;
 
     //private BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
@@ -88,28 +89,47 @@ public class UserController {
     // Gửi OTP về email để xác nhận đổi mật khẩu
     @PostMapping("/send-otp")
     public ResponseEntity<?> sendOtp(@RequestParam String email) {
-        String otp = String.format("%06d", new Random().nextInt(999999));
-        otpStore.put(email, otp);
-        otpMailService.sendOtpEmail(email, otp);
-        return ResponseEntity.ok("OTP đã được gửi về email");
+        if (email == null || email.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng nhập email."));
+        }
+        passwordResetService.requestReset(email.trim().toLowerCase());
+        return ResponseEntity.ok(Map.of("message", "Nếu email tồn tại, mã xác nhận sẽ được gửi."));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest request) {
+        if (request == null || request.email() == null || request.email().isBlank()
+                || request.otp() == null || request.otp().isBlank()
+                || request.newPassword() == null || request.newPassword().length() < 8) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Thông tin chưa hợp lệ. Mật khẩu cần ít nhất 8 ký tự."));
+        }
+        boolean reset = passwordResetService.resetPassword(
+                request.email().trim().toLowerCase(), request.otp().trim(), request.newPassword());
+        if (!reset) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Mã xác nhận không hợp lệ hoặc đã hết hạn."));
+        }
+        return ResponseEntity.ok(Map.of("message", "Đặt lại mật khẩu thành công. Vui lòng đăng nhập."));
     }
 
     // Đổi mật khẩu với xác thực OTP
     @PostMapping("/change-password")
     public ResponseEntity<?> changePassword(@RequestBody ChangePasswordRequest req) {
-        User user = userService.findByEmail(req.getEmail()).orElse(null);
+        User user = userService.findByEmailIgnoreCase(req.getEmail()).orElse(null);
         if (user == null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body("User not found");
-        if (!req.getCurrentPassword().equals(user.getPassword())) {
+        if (user.getPassword() == null || !matchesPassword(req.getCurrentPassword(), user.getPassword())) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Mật khẩu hiện tại không đúng");
         }
-        String otp = otpStore.get(req.getEmail());
-        if (otp == null || !otp.equals(req.getOtp())) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("OTP không hợp lệ hoặc đã hết hạn");
-        }
-        user.setPassword(req.getNewPassword());
-        userService.saveUser(user);
-        otpStore.remove(req.getEmail());
+        boolean reset = passwordResetService.resetPassword(
+                req.getEmail().trim().toLowerCase(), req.getOtp(), req.getNewPassword());
+        if (!reset) return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("OTP không hợp lệ hoặc đã hết hạn");
         return ResponseEntity.ok("Đổi mật khẩu thành công");
+    }
+
+    private boolean matchesPassword(String rawPassword, String storedPassword) {
+        if (storedPassword.matches("^\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}$")) {
+            return passwordEncoder.matches(rawPassword, storedPassword);
+        }
+        return rawPassword.equals(storedPassword);
     }
     
 } 

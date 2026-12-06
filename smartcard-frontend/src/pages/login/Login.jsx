@@ -112,6 +112,7 @@ export default function Login() {
           <label>Mật khẩu
             <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
           </label>
+          <p className="auth-forgot"><Link to="/forgot-password">Quên mật khẩu?</Link></p>
           <button className="btn primary full" disabled={loading}>{loading ? 'Đang đăng nhập...' : 'Đăng nhập'}</button>
           {googleClientId && (
             <>

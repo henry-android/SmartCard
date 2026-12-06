@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import com.smartcard.backend.entity.Role;
 import com.smartcard.backend.entity.User;
@@ -25,6 +26,7 @@ public class AuthApiController {
 
     private final UserService userService;
     private final GoogleAuthService googleAuthService;
+    private final PasswordEncoder passwordEncoder;
 
     public record LoginRequest(String username, String password) {}
 
@@ -39,7 +41,9 @@ public class AuthApiController {
             return ResponseEntity.badRequest().body(Map.of("message", "Vui lòng nhập tên đăng nhập và mật khẩu."));
         }
 
-        var userOpt = userService.findByUsername(request.username());
+        String identifier = request.username().trim();
+        var userOpt = userService.findByUsername(identifier)
+                .or(() -> userService.findByEmailIgnoreCase(identifier));
         if (userOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Tên đăng nhập không tồn tại."));
         }
@@ -48,8 +52,12 @@ public class AuthApiController {
         if (Boolean.FALSE.equals(user.getEnabled())) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "Tài khoản đã bị khóa."));
         }
-        if (!request.password().equals(user.getPassword())) {
+        if (!matchesPassword(request.password(), user.getPassword())) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Mật khẩu không đúng."));
+        }
+
+        if (!isBcryptHash(user.getPassword())) {
+            user.setPassword(passwordEncoder.encode(request.password()));
         }
 
         user.setFailedLoginAttempts(0);
@@ -93,7 +101,7 @@ public class AuthApiController {
         User user = new User();
         user.setUsername(request.username());
         user.setEmail(request.email());
-        user.setPassword(request.password());
+        user.setPassword(passwordEncoder.encode(request.password()));
         user.setEnabled(true);
         user.setFailedLoginAttempts(0);
         user.setCreatedAt(new java.util.Date());
@@ -128,5 +136,16 @@ public class AuthApiController {
                 "email", user.getEmail() == null ? "" : user.getEmail(),
                 "avatarUrl", user.getAvatarUrl() == null ? "" : user.getAvatarUrl(),
                 "role", role == null ? "USER" : role.getName());
+    }
+
+    private boolean matchesPassword(String rawPassword, String storedPassword) {
+        if (storedPassword == null) return false;
+        return isBcryptHash(storedPassword)
+                ? passwordEncoder.matches(rawPassword, storedPassword)
+                : rawPassword.equals(storedPassword);
+    }
+
+    private boolean isBcryptHash(String value) {
+        return value != null && value.matches("^\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}$");
     }
 }

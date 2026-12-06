@@ -317,8 +317,13 @@ textarea { min-height: 96px; resize: vertical; }
 .auth-loading { margin: 0; text-align: center; color: #667085; font-size: 13px; }
 .auth-switch { text-align: center; }
 .auth-switch a { color: #5b67d8; font-weight: 700; }
+.auth-forgot { text-align: right; margin: -8px 0 0; }
+.auth-forgot a, .auth-text-button { color: #5b67d8; font-weight: 700; }
+.auth-text-button { border: 0; background: transparent; cursor: pointer; padding: 4px; }
+.auth-text-button:disabled { opacity: .55; cursor: default; }
 .alert { border-radius: 8px; padding: 11px 13px; }
 .alert.error { background: #fee4e2; color: #b42318; }
+.alert.success { background: #dcfae6; color: #027a48; }
 .profile-layout { display: grid; gap: 16px; margin-top: 12px; }
 .profile-card { background: #fff; border: 1px solid #e8eaf2; border-radius: 18px; padding: 24px; display: flex; gap: 20px; align-items: center; box-shadow: 0 10px 26px rgba(31, 35, 68, .05); }
 .avatar, .avatar-img { width: 74px; height: 74px; border-radius: 50%; flex-shrink: 0; }
